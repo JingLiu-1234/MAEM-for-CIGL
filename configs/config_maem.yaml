@@ -1,0 +1,81 @@
+# MAEMCL Configuration
+# Lightweight expert model with parameter-free GCN
+
+default:
+  seed: [0, 1, 2, 3, 4]
+
+  # --- CGLB class-IL protocol ---
+  # CGLB default: transductive cumulative graph with inter-task edges.
+  train_ratio: 0.6
+  val_ratio: 0.2
+  test_ratio: 0.2
+  split_seed: 0
+  classes_per_task: 4
+  # CGLB discards a final task that cannot fill classes_per_task.
+  drop_last_incomplete_task: true
+
+  # --- Expert Parameters ---
+  max_experts: 30           # merge when reaching this capacity
+
+  # --- Parameter-free Backbone ---
+  # Choice of weight-free propagation operator. All five variants are
+  # parameter-free, matching the MAEM design.
+  #   identity : H = X (no propagation, baseline)
+  #   gcn      : H = (D~^{-1/2} A~ D~^{-1/2})^k X         (default)
+  #   sage     : h_v <- 0.5*h_v + 0.5*mean_{u in N(v)} h_u (GraphSAGE-style)
+  #   rw       : H = (D^{-1} A)^k X                        (random walk)
+  #   ppr      : H^{l+1} = (1-alpha) A^* H^{l} + alpha X   (Personalized PageRank)
+  backbone: gcn
+  ppr_alpha: 0.1          # restart probability for backbone=ppr
+  gcn_layers: 2           # number of propagation hops (k)
+
+  # --- Classifier ---
+  cls_hidden_dim: 256
+  cls_epochs: 200
+  cls_lr: 0.01
+  cls_weight_decay: 5.0e-4
+
+  # --- MAE ---
+  mae_epochs: 200
+  mae_lr: 1.0e-3
+  mae_weight_decay: 1.0e-4
+  mask_ratio: 0.1
+  mae_gamma: 2
+  pearson_weight: 0.6
+  norm_ratio_weight: 0.3
+
+  # --- Neighbor Predictor ---
+  np_hidden_dim: 256
+  np_epochs: 200
+  np_lr: 1.0e-3
+  np_weight_decay: 1.0e-4
+  np_neg_ratio: 1
+  np_topk_ratio: 0.05
+  neighbor_stats_weight: 1
+
+  # --- Training ---
+  batch_size: 256
+  valid_epoch: 10
+  patience: 9999
+  infer_batch_size: 4096
+
+  # --- Expert Merging ---
+  # rebasin: permutation alignment followed by weighted parameter averaging
+  # random: retain the merged expert's random initialization (ablation)
+  merge_init: rebasin
+  # Disable this for the no-distillation ablation. Neighbor predictors are
+  # also skipped because they are used only by pseudo-data distillation.
+  use_pseudo_distillation: true
+  merge_pseudo_samples: 60     # number of pseudo data points per class (total = num_classes * this)
+  merge_pseudo_steps: 300      # optimization steps for pseudo data generation
+  merge_pseudo_lr: 0.05         # Adam lr for pseudo data optimization
+  merge_entropy_weight: 0.1    # weight for classifier entropy loss
+  merge_diversity_weight: 0.1  # weight for pairwise diversity loss
+  merge_temperature: 1.5       # temperature T for soft label distillation
+  merge_distill_mae_epochs: 100
+  merge_distill_cls_epochs: 100
+  merge_distill_np_epochs: 100
+  merge_distill_np_samples: 300   # node pairs per epoch for NP distillation
+
+  # --- Debug ---
+  debug: true
